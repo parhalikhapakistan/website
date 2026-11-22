@@ -134,6 +134,11 @@
         const json = await res.json();
         if (!json.success) throw new Error(json.message);
         form.dispatchEvent(new CustomEvent('plp:sent', { detail: Object.fromEntries(data) }));
+        // Meta Pixel: count the conversion (program name only, no personal details)
+        if (window.fbq) {
+          if (form.classList.contains('enrol-form')) fbq('track', 'Lead', { content_name: form.dataset.program || '' });
+          else fbq('track', 'Contact');
+        }
         form.reset();
         status.textContent = 'Thank you! We have received your message and will reply soon.';
         status.classList.add('ok');
