@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Certificate | Parha Likha Pakistan</title>
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Merriweather:wght@700;900&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Great+Vibes&family=Merriweather:wght@700;900&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <!--
   PLP certificate viewer (design B "Modern"). Static page, NOT built by build.py:
   edit this file directly. Data comes from the "PLP Certificates" Apps Script
@@ -56,11 +56,14 @@
   .chips{display:flex;flex-wrap:wrap;gap:14px;margin-top:22px;margin-bottom:24px}
   .chips span{background:#F1F7E6;border:1px solid #cfe0b8;border-radius:30px;padding:10px 20px;font-weight:700;font-size:19px}
   .summary{font-size:23px;line-height:1.55;color:#3d6b55;max-width:900px}
-  .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end}
-  .sign{width:440px}
-  .sig{height:80px;display:flex;align-items:flex-end}
-  .sig img{max-height:80px;max-width:400px}
-  .sig .typed{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:56px;line-height:1}
+  .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+  .signs{display:flex;gap:40px}
+  .sign{width:400px}
+  .cert.two .sign{width:350px}
+  .cert.two .line{white-space:nowrap;font-size:21px}
+  .sig{height:96px;display:flex;align-items:flex-end}
+  .sig img{max-height:96px;max-width:100%}
+  .sig .typed{font-family:'Great Vibes',cursive;font-size:62px;line-height:1;color:#1c2f8f;white-space:nowrap}
   .line{border-top:2px solid #064B32;padding-top:10px;font-weight:800;font-size:22px;margin-top:6px}
   .line small{display:block;font-weight:600;font-size:19px;color:#3d6b55;margin-top:4px}
   .issued{text-align:right;font-size:19px;color:#3d6b55;font-weight:600;line-height:1.6}
@@ -111,10 +114,7 @@
           <div class="chips" id="chips"></div>
           <p class="summary" id="csum"></p>
           <div class="foot">
-            <div class="sign">
-              <div class="sig" id="sig"><span class="typed">Mehwish J. Sachwani</span></div>
-              <div class="line">Mehwish Jahangir Sachwani<small>Founder &amp; CEO · Trainer</small></div>
-            </div>
+            <div class="signs" id="signs"></div>
             <div class="issued">Issued on<b id="cissued"></b></div>
           </div>
         </div>
@@ -153,6 +153,31 @@
     $('holder').style.width = (1754 * s) + 'px';
     $('holder').style.height = (1240 * s) + 'px';
   }
+  // One signature when Mehwish teaches; otherwise the trainer (left) and Mehwish as Founder & CEO (right).
+  var FOUNDER = 'Mehwish Jahangir Sachwani';
+  function signBlock(name, title, sig) {
+    var box = document.createElement('div'), s = document.createElement('div'), l = document.createElement('div'), t = document.createElement('small');
+    box.className = 'sign'; s.className = 'sig'; l.className = 'line';
+    if (sig) { var img = document.createElement('img'); img.src = sig; img.alt = 'Signature of ' + name; s.appendChild(img); }
+    else { var ty = document.createElement('span'); ty.className = 'typed'; ty.textContent = name; s.appendChild(ty); }
+    l.textContent = name; t.textContent = title; l.appendChild(t);
+    box.appendChild(s); box.appendChild(l);
+    return box;
+  }
+  function signatures(trainer) {
+    trainer = String(trainer || '').trim();
+    var founderSig = window.PLP_SIGNATURE || '';
+    $('signs').innerHTML = '';
+    if (!trainer || /mehwish/i.test(trainer)) {
+      $('cert').classList.remove('two');
+      $('signs').appendChild(signBlock(FOUNDER, 'Founder & CEO · Trainer', founderSig));
+      return;
+    }
+    var info = (window.PLP_TRAINERS || {})[trainer] || {};
+    $('cert').classList.add('two');
+    $('signs').appendChild(signBlock(trainer, info.title || 'Lead Trainer', info.sig || ''));
+    $('signs').appendChild(signBlock(FOUNDER, 'Founder & CEO', founderSig));
+  }
   function fitName() {                       // shrink very long names to stay on one line
     var el = $('cname'), size = 124;
     while (el.offsetWidth > 1000 && size > 60) { size -= 4; el.style.fontSize = size + 'px'; }
@@ -183,7 +208,7 @@
       chips.push('Hands-on practice');
       $('chips').innerHTML = '';
       chips.forEach(function (t) { var s = document.createElement('span'); s.textContent = t; $('chips').appendChild(s); });
-      if (window.PLP_SIGNATURE) $('sig').innerHTML = '<img src="' + window.PLP_SIGNATURE + '" alt="Signature">';
+      signatures(cert.trainer);
       // draw the QR code off-page, then copy it into our own canvas (the PDF capture reads canvases reliably)
       var tmp = document.createElement('div');
       new QRCode(tmp, { text: 'https://parhalikhapakistan.com/verify.html?id=' + encodeURIComponent(cert.id),
