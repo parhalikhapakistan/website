@@ -1,4 +1,5 @@
 User-agent: *
 Disallow: /work/
 Disallow: /social/
+Disallow: /certificate/
 Sitemap: https://parhalikhapakistan.com/sitemap.xml

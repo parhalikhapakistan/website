@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Certificate | Parha Likha Pakistan</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Merriweather:wght@700;900&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  PLP certificate viewer (design B "Modern"). Static page, NOT built by build.py:
+  edit this file directly. Data comes from the "PLP Certificates" Apps Script
+  (URL in /assets/js/cert-config.js); see integrations/certificates-apps-script.gs.
+-->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Montserrat,Arial,sans-serif;background:#eef3ea;color:#1d2b24}
+  .bar{background:#064B32;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  .bar a.home{color:#fff;text-decoration:none;font-weight:800;font-size:15px}
+  .bar a.home span{color:#A6CE39}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{border:0;border-radius:30px;padding:10px 18px;font:800 14px Montserrat,Arial,sans-serif;cursor:pointer;text-decoration:none;display:inline-block}
+  .btn.main{background:#A6CE39;color:#064B32}
+  .btn.alt{background:transparent;color:#fff;border:2px solid #A6CE39}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .msg{max-width:640px;margin:60px auto;background:#fff;border-radius:16px;padding:30px;text-align:center;box-shadow:0 4px 14px rgba(6,75,50,.08)}
+  .msg h1{font-family:Merriweather,serif;color:#064B32;font-size:24px;margin-bottom:10px}
+  .msg p{line-height:1.6;color:#3d6b55}
+  .msg a{color:#238B32;font-weight:700}
+  .stage{padding:24px 16px 40px;display:flex;justify-content:center}
+  .fit{width:1754px;height:1240px;transform-origin:top left}
+  .holder{position:relative}
+  .revoked{max-width:900px;margin:16px auto 0;background:#fdecea;color:#8a1c14;border-radius:10px;padding:12px 16px;font-weight:700;text-align:center}
+
+  /* ---- certificate, A4 landscape at 150 dpi (1754 x 1240) ---- */
+  .cert{width:1754px;height:1240px;background:#fff;display:flex;color:#064B32;box-shadow:0 10px 40px rgba(6,75,50,.15);font-family:Montserrat,Arial,sans-serif}
+  .side{width:520px;height:100%;background:#064B32;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;align-items:center;padding:90px 50px 70px}
+  .side:before{content:"";position:absolute;width:900px;height:900px;border-radius:50%;border:60px solid rgba(166,206,57,.12);left:-460px;bottom:-420px}
+  .side:after{content:"";position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,#238B32 0%,rgba(35,139,50,0) 70%);right:-260px;top:-200px;opacity:.7}
+  .emb{width:260px;height:260px;object-fit:contain;position:relative;z-index:1;background:#fff;border-radius:50%;padding:24px;border:8px solid #4f8a3c}
+  .brand{font-family:Merriweather,serif;font-size:40px;text-align:center;margin-top:28px;position:relative;z-index:1;line-height:1.2}
+  .tag{color:#A6CE39;font-weight:700;letter-spacing:2px;font-size:16px;text-align:center;margin-top:12px;position:relative;z-index:1}
+  .qrbox{margin-top:auto;position:relative;z-index:1;text-align:center}
+  .qr{background:#fff;padding:12px;border-radius:14px;display:inline-block;line-height:0}
+  .qrbox p{font-size:17px;color:#dbe9d6;margin-top:14px;line-height:1.5}
+  .qrbox b{display:block;color:#A6CE39;font-size:20px;letter-spacing:.5px;white-space:nowrap}
+  .mainc{flex:1;position:relative;padding:110px 120px 90px 110px;display:flex;flex-direction:column}
+  .mainc:after{content:"";position:absolute;top:40px;right:40px;bottom:40px;left:0;border:2px solid #A6CE39;border-left:none;pointer-events:none}
+  .kicker{font-weight:800;letter-spacing:10px;color:#238B32;font-size:24px}
+  .h1{font-family:Merriweather,serif;font-weight:900;font-size:92px;line-height:1;margin-top:14px}
+  .rule{width:140px;height:8px;background:#A6CE39;margin:34px 0 30px;border-radius:4px}
+  .lead{font-size:26px;color:#3d6b55;font-weight:500}
+  .name{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:124px;line-height:1.1;margin-top:8px;white-space:nowrap;display:inline-block;align-self:flex-start}
+  .body{font-size:26px;color:#3d6b55;margin-top:24px;font-weight:500}
+  .course{font-family:Merriweather,serif;font-weight:900;font-size:56px;color:#238B32;margin-top:10px;line-height:1.15}
+  .chips{display:flex;flex-wrap:wrap;gap:14px;margin-top:22px;margin-bottom:24px}
+  .chips span{background:#F1F7E6;border:1px solid #cfe0b8;border-radius:30px;padding:10px 20px;font-weight:700;font-size:19px}
+  .summary{font-size:23px;line-height:1.55;color:#3d6b55;max-width:900px}
+  .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end}
+  .sign{width:440px}
+  .sig{height:80px;display:flex;align-items:flex-end}
+  .sig img{max-height:80px;max-width:400px}
+  .sig .typed{font-family:'Cormorant Garamond',serif;font-style:italic;font-size:56px;line-height:1}
+  .line{border-top:2px solid #064B32;padding-top:10px;font-weight:800;font-size:22px;margin-top:6px}
+  .line small{display:block;font-weight:600;font-size:19px;color:#3d6b55;margin-top:4px}
+  .issued{text-align:right;font-size:19px;color:#3d6b55;font-weight:600;line-height:1.6}
+  .issued b{display:block;font-size:24px;color:#064B32}
+
+  @page{size:A4 landscape;margin:0}
+  @media print{
+    body{background:#fff}
+    .bar,.revoked{display:none!important}
+    .stage{padding:0;display:block}
+    .holder{width:auto!important;height:auto!important}
+    .fit{transform:none!important;zoom:.6397}
+    .cert{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="home" href="/">Parha Likha <span>Pakistan</span></a>
+  <div class="actions" id="actions" hidden>
+    <button class="btn main" id="pdf">Download PDF</button>
+    <button class="btn alt" id="print">Print</button>
+    <a class="btn alt" id="verifyLink" href="/verify.html">Verify</a>
+  </div>
+</div>
+
+<div id="status" class="msg"><h1>Loading certificate…</h1><p>Please wait a moment.</p></div>
+<div id="revoked" class="revoked" hidden>This certificate has been revoked and is no longer valid.</div>
+
+<div class="stage" id="stage" hidden>
+  <div class="holder" id="holder">
+    <div class="fit" id="fit">
+      <div class="cert" id="cert">
+        <div class="side">
+          <img class="emb" src="/assets/img/plp-emblem.png" alt="">
+          <div class="brand">Parha Likha<br>Pakistan</div>
+          <div class="tag">PROFESSIONAL TRAINING &amp; CONSULTING</div>
+          <div class="qrbox"><div class="qr" id="qr"></div><p>Certificate ID<b id="cid"></b>Verify at parhalikhapakistan.com/verify</p></div>
+        </div>
+        <div class="mainc">
+          <div class="kicker">CERTIFICATE OF COMPLETION</div>
+          <div class="h1">Certificate</div>
+          <div class="rule"></div>
+          <p class="lead">Proudly presented to</p>
+          <div class="name" id="cname"></div>
+          <p class="body" id="cintro">for successfully completing the live online course</p>
+          <div class="course" id="cprog"></div>
+          <div class="chips" id="chips"></div>
+          <p class="summary" id="csum"></p>
+          <div class="foot">
+            <div class="sign">
+              <div class="sig" id="sig"><span class="typed">Mehwish J. Sachwani</span></div>
+              <div class="line">Mehwish Jahangir Sachwani<small>Founder &amp; CEO · Trainer</small></div>
+            </div>
+            <div class="issued">Issued on<b id="cissued"></b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/cert-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var id = (new URLSearchParams(location.search).get('id') || '').trim().toUpperCase();
+  var cert = null;
+
+  function d(s) { var p = String(s).split('-'); return { y: +p[0], m: +p[1] - 1, d: +p[2] }; }
+  function longDate(s) { var x = d(s); return x.d + ' ' + MONTHS[x.m] + ' ' + x.y; }
+  function range(a, b) {
+    var x = d(a), y = d(b);
+    if (a === b) return longDate(a);
+    if (x.y === y.y && x.m === y.m) return x.d + ' – ' + y.d + ' ' + MONTHS[y.m] + ' ' + y.y;
+    if (x.y === y.y) return x.d + ' ' + MONTHS[x.m] + ' – ' + y.d + ' ' + MONTHS[y.m] + ' ' + y.y;
+    return longDate(a) + ' – ' + longDate(b);
+  }
+  function fail(title, text) {
+    $('status').hidden = false;
+    $('status').innerHTML = '<h1>' + title + '</h1><p>' + text + '</p>';
+  }
+  function fit() {
+    var w = Math.min(window.innerWidth - 32, 1754), s = w / 1754;
+    $('fit').style.transform = 'scale(' + s + ')';
+    $('holder').style.width = (1754 * s) + 'px';
+    $('holder').style.height = (1240 * s) + 'px';
+  }
+  function fitName() {                       // shrink very long names to stay on one line
+    var el = $('cname'), size = 124;
+    while (el.offsetWidth > 1000 && size > 60) { size -= 4; el.style.fontSize = size + 'px'; }
+  }
+
+  if (!/^PLP-[A-Z0-9]{2,8}-\d{4}-\d{4}-[A-Z0-9]{4}$/.test(id)) {
+    fail('Certificate not found', 'Please check the certificate ID, or <a href="/verify.html">search on the verify page</a>.');
+    return;
+  }
+  if (!window.PLP_CERT_API) { fail('Certificates are not available yet', 'Please try again later.'); return; }
+
+  fetch(window.PLP_CERT_API + '?action=verify&id=' + encodeURIComponent(id))
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok) throw new Error(res.error || 'error');
+      if (!res.found) { fail('Certificate not found', 'No certificate has the ID <b>' + id + '</b>. Please check it, or <a href="/verify.html">search on the verify page</a>.'); return; }
+      cert = res.cert;
+      $('cid').textContent = cert.id;
+      $('cname').textContent = cert.name;
+      $('cprog').textContent = cert.program;
+      $('cintro').textContent = 'for successfully completing the ' + String(cert.format || 'live online').toLowerCase() + ' course';
+      $('csum').textContent = cert.summary || '';
+      $('cissued').textContent = longDate(cert.issued);
+      var chips = [];
+      if (cert.hours) chips.push(cert.hours + ' hours');
+      chips.push(range(cert.start, cert.end));
+      if (cert.format) chips.push(cert.format);
+      chips.push('Hands-on practice');
+      $('chips').innerHTML = '';
+      chips.forEach(function (t) { var s = document.createElement('span'); s.textContent = t; $('chips').appendChild(s); });
+      if (window.PLP_SIGNATURE) $('sig').innerHTML = '<img src="' + window.PLP_SIGNATURE + '" alt="Signature">';
+      // draw the QR code off-page, then copy it into our own canvas (the PDF capture reads canvases reliably)
+      var tmp = document.createElement('div');
+      new QRCode(tmp, { text: 'https://parhalikhapakistan.com/verify.html?id=' + encodeURIComponent(cert.id),
+        width: 380, height: 380, colorDark: '#064B32', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      var src = tmp.querySelector('canvas'), qc = document.createElement('canvas');
+      qc.width = 380; qc.height = 380; qc.style.width = '190px'; qc.style.height = '190px';
+      qc.getContext('2d').drawImage(src, 0, 0);
+      $('qr').innerHTML = '';
+      $('qr').appendChild(qc);
+      $('verifyLink').href = '/verify.html?id=' + encodeURIComponent(cert.id);
+      document.title = cert.name + ' – ' + cert.program + ' | Parha Likha Pakistan';
+      $('status').hidden = true;
+      $('stage').hidden = false;
+      if (cert.status !== 'Valid') { $('revoked').hidden = false; }
+      else { $('actions').hidden = false; }
+      fit();
+      (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitName);
+    })
+    .catch(function () { fail('Could not load the certificate', 'Please check your internet connection and try again.'); });
+
+  window.addEventListener('resize', function () { if (cert) fit(); });
+  $('print').onclick = function () { window.print(); };
+  $('pdf').onclick = function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Preparing PDF…';
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () {
+      return html2canvas($('cert'), {
+        scale: 2, useCORS: true, backgroundColor: '#ffffff', width: 1754, height: 1240, windowWidth: 1754,
+        onclone: function (doc) {
+          doc.getElementById('fit').style.transform = 'none';
+          var s = doc.createElement('style');            // effects html2canvas cannot draw faithfully
+          s.textContent = '.cert{box-shadow:none!important}.side:after{display:none!important}';
+          doc.head.appendChild(s);
+        }
+      });
+    }).then(function (canvas) {
+      var pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 297, 210);
+      pdf.setProperties({ title: 'Certificate ' + cert.id, author: 'Parha Likha Pakistan', subject: cert.program });
+      pdf.save('PLP-Certificate-' + cert.id + '.pdf');
+    }).catch(function () {
+      alert('Sorry, the PDF could not be created on this device. Please use Print and choose "Save as PDF".');
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = 'Download PDF';
+    });
+  };
+})();
+</script>
+</body>
+</html>
