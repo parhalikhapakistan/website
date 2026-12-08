@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PLP Admin | Enrolments</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@900&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  PLP enrolment admin (static page, NOT built by build.py: edit this file directly).
+  Sign-in: Google Identity Services; the Google Apps Script (integrations/enrolments-apps-script.gs)
+  checks every request's sign-in token and the person's role in the "Team" tab of the PLP Enrolments sheet.
+  /admin/ is disallowed in robots.txt and marked noindex.
+-->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--g:#064B32;--g2:#238B32;--lime:#A6CE39;--soft:#F1F7E6;--line:#e3ecdf;--ink:#1d2b24;--muted:#5b7268;--red:#b3261e;--amber:#a15c00}
+  body{font-family:Montserrat,Arial,sans-serif;background:#eef3ea;color:var(--ink);font-size:14px}
+  a{color:var(--g2)}
+  button,select,input,textarea{font:inherit}
+  .top{background:var(--g);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .top b{font-family:Merriweather,serif;font-size:18px}.top b span{color:var(--lime)}
+  .top .who{margin-left:auto;font-size:13px;color:#dbe9d6}
+  .top .who em{font-style:normal;background:var(--lime);color:var(--g);border-radius:20px;padding:2px 10px;font-weight:800;margin-left:6px}
+  .btn{border:0;border-radius:20px;padding:8px 14px;font-weight:700;cursor:pointer;background:var(--soft);color:var(--g);white-space:nowrap}
+  .btn.main{background:var(--g2);color:#fff}.btn.red{background:#fdecea;color:var(--red)}.btn.ghost{background:transparent;border:2px solid var(--lime);color:#fff}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+  .login{max-width:460px;margin:80px auto;background:#fff;border-radius:18px;padding:32px;text-align:center;box-shadow:0 4px 14px rgba(6,75,50,.08)}
+  .login h1{font-family:Merriweather,serif;color:var(--g);font-size:24px;margin-bottom:8px}
+  .login p{color:var(--muted);line-height:1.6;margin:10px 0}
+  #gbtn{display:flex;justify-content:center;margin-top:18px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{border:0;background:#fff;border-radius:22px;padding:9px 16px;font-weight:700;color:var(--g);cursor:pointer}
+  .tab.on{background:var(--g);color:#fff}
+  .tab i{font-style:normal;background:var(--lime);color:var(--g);border-radius:12px;padding:1px 8px;margin-left:6px;font-size:12px}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .bar input,.bar select{border:2px solid #cfe0c9;border-radius:10px;padding:8px 10px;background:#fff}
+  .bar input{flex:1;min-width:200px}
+  .card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(6,75,50,.06);border-left:6px solid var(--lime)}
+  .card.Active{border-left-color:var(--g2)}.card.Cancelled{border-left-color:#c9c9c9;opacity:.92}
+  .card .h{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .card .h strong{font-size:16px}.card .ref{color:var(--muted);font-weight:700;font-size:12px}
+  .chip{display:inline-block;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--soft);color:var(--g)}
+  .chip.red{background:#fdecea;color:var(--red)}.chip.amber{background:#fff4e0;color:var(--amber)}.chip.green{background:#e3f3e5;color:var(--g2)}.chip.grey{background:#eee;color:#555}
+  .card .l{margin-top:6px;color:var(--muted);line-height:1.5}
+  .card .act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .empty{background:#fff;border-radius:14px;padding:30px;text-align:center;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .box{background:#fff;border-radius:14px;padding:16px}
+  .box h3{color:var(--g);font-size:15px;margin-bottom:8px}
+  .kpi{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}.kpi:last-child{border:0}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--soft);color:var(--g);font-size:13px}
+  label.f{display:block;font-weight:700;color:var(--g);margin:10px 0 4px;font-size:13px}
+  .f-in,textarea.f-in,select.f-in{width:100%;border:2px solid #cfe0c9;border-radius:10px;padding:8px 10px;background:#fff}
+  textarea.f-in{min-height:90px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}
+  dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(6,40,25,.45)}
+  .dh{background:var(--g);color:#fff;padding:14px 18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+  .dh button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer}
+  .db{padding:16px 18px;max-height:72vh;overflow:auto}
+  .df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .hist{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px;font-size:12px;line-height:1.6;max-height:220px;overflow:auto}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;line-height:1.5}.kv dt{color:var(--muted);font-weight:700}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--g);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:99;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  .toast.err{background:var(--red)}
+  .menu{position:absolute;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:6px;z-index:50}
+  .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+  .menu button:hover{background:var(--soft)}
+  .note{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0}
+  @media (max-width:640px){.row2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <b>Parha Likha <span>Pakistan</span> · Admin</b>
+  <div class="who" id="who" hidden></div>
+</div>
+
+<div id="loginView" class="login">
+  <h1>Enrolment admin</h1>
+  <p id="loginMsg">Sign in with the Google account that the PLP team has added.</p>
+  <div id="gbtn"></div>
+</div>
+
+<div id="appView" class="wrap" hidden>
+  <div class="tabs" id="tabs"></div>
+  <div id="view"></div>
+</div>
+
+<dialog id="dlg"><div class="dh"><span id="dlgTitle"></span><button type="button" aria-label="Close" onclick="closeDlg()">×</button></div><div class="db" id="dlgBody"></div><div class="df" id="dlgFoot"></div></dialog>
+
+<script src="https://accounts.google.com/gsi/client" async defer onload="initSignIn()"></script>
+<script>
+// ---------- configuration ----------
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx_TvRVstlPg6LjWQQVhDJSwPvvs1SmMZKC5u5iO_8_PXivlng4-J6rBEoxnoNaQ8Nd/exec';
+var CLIENT_ID = '625591471578-pqahkffsq7skmqipa6h2cmaa4df0ukd3.apps.googleusercontent.com';   // Google sign-in key (OAuth client ID), also saved as google_client_id in the sheet's Settings tab
+
+var S = { token: null, me: null, settings: {}, programs: [], team: null, payment: {}, list: [], tab: 'waiting', q: '', prog: '' };
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function canEdit() { return S.me && (S.me.role === 'Super admin' || S.me.role === 'Admin'); }
+function isSuper() { return S.me && S.me.role === 'Super admin'; }
+function pkr(n) { return 'PKR ' + Math.round(n || 0).toLocaleString('en-PK'); }
+function todayPk() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }); }
+
+function toast(msg, err) {
+  var t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function () { t.remove(); }, err ? 7000 : 4000);
+}
+
+// ---------- sign-in ----------
+function initSignIn() {
+  if (!CLIENT_ID) { $('loginMsg').textContent = 'The admin sign-in is not set up yet (Google sign-in key missing).'; return; }
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onSignIn, auto_select: true, cancel_on_tap_outside: false });
+  google.accounts.id.renderButton($('gbtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with' });
+  var saved = null;
+  try { saved = sessionStorage.getItem('plpAdminToken'); } catch (e) {}
+  if (saved && tokenValid(saved)) { S.token = saved; start(); }
+  else google.accounts.id.prompt();
+}
+function tokenValid(t) {
+  try { var p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.exp * 1000 > Date.now() + 60000; } catch (e) { return false; }
+}
+function onSignIn(r) {
+  S.token = r.credential;
+  try { sessionStorage.setItem('plpAdminToken', S.token); } catch (e) {}
+  start();
+}
+function signOut(msg) {
+  S.token = null;
+  try { sessionStorage.removeItem('plpAdminToken'); } catch (e) {}
+  if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
+  $('appView').hidden = true; $('who').hidden = true; $('loginView').hidden = false;
+  $('loginMsg').textContent = msg || 'You are signed out.';
+}
+
+// ---------- server calls ----------
+function api(op, args) {
+  if (!S.token || !tokenValid(S.token)) { signOut('Your sign-in has expired. Please sign in again.'); return Promise.reject(new Error('signed out')); }
+  return fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: 'admin', token: S.token, op: op, args: args || {} }) })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res.code === 'auth') { signOut(res.error); throw new Error(res.error); }
+      if (!res.ok) throw new Error(res.error || 'Something went wrong');
+      if (res.enrolments) S.list = res.enrolments;
+      if (res.team) S.team = res.team;
+      if (res.settings) S.settings = res.settings;
+      if (res.programs) S.programs = res.programs;
+      return res;
+    });
+}
+// runs an action, shows the result and redraws
+function act(btn, op, args, after) {
+  if (btn) btn.disabled = true;
+  return api(op, args).then(function (res) {
+    if (res.message) toast(res.message);
+    if (after) after(res);
+    render();
+    return res;
+  }).catch(function (e) { if (e.message !== 'signed out') toast(e.message, true); })
+    .then(function (res) { if (btn) btn.disabled = false; return res; });
+}
+
+function start() {
+  $('loginView').hidden = true;
+  $('appView').hidden = false;
+  $('view').innerHTML = '<div class="empty">Loading enrolments…</div>';
+  api('init').then(function (res) {
+    S.me = res.me; S.payment = res.payment || {};
+    $('who').hidden = false;
+    $('who').innerHTML = esc(S.me.email) + '<em>' + esc(S.me.role) + '</em> &nbsp;<button class="btn ghost" onclick="refresh(this)">Refresh</button> <button class="btn ghost" onclick="signOut()">Sign out</button>';
+    render();
+  }).catch(function (e) { if (e.message !== 'signed out') { $('view').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; } });
+}
+function refresh(btn) { act(btn, 'list', {}); }
+
+// ---------- tabs ----------
+var TABS = [
+  ['waiting', 'Waiting payment'], ['reminders', 'Reminders due'], ['active', 'Active (paid)'], ['cancelled', 'Cancelled'],
+  ['all', 'All'], ['summary', 'Summary'], ['email', 'Batch email'], ['team', 'Team', 'super'], ['settings', 'Settings', 'super']
+];
+function inTab(c, tab) {
+  if (tab === 'waiting') return c.status === 'Waiting payment';
+  if (tab === 'reminders') return c.status === 'Waiting payment' && !!c.reminderDue;
+  if (tab === 'active') return c.status === 'Active';
+  if (tab === 'cancelled') return c.status === 'Cancelled';
+  return true;
+}
+function render() {
+  if (!S.me) return;
+  $('tabs').innerHTML = TABS.filter(function (t) { return t[2] !== 'super' || isSuper(); }).map(function (t) {
+    var n = ['waiting', 'reminders', 'active', 'cancelled', 'all'].indexOf(t[0]) !== -1 ? S.list.filter(function (c) { return inTab(c, t[0]); }).length : null;
+    return '<button class="tab' + (S.tab === t[0] ? ' on' : '') + '" onclick="S.tab=\'' + t[0] + '\';render()">' + t[1] + (n !== null ? '<i>' + n + '</i>' : '') + '</button>';
+  }).join('');
+  if (S.tab === 'summary') return renderSummary();
+  if (S.tab === 'email') return renderBatch();
+  if (S.tab === 'team') return renderTeam();
+  if (S.tab === 'settings') return renderSettings();
+  renderList();
+}
+
+function programOptions(sel, withAll) {
+  var names = S.programs.map(function (p) { return p.name; });
+  S.list.forEach(function (c) { if (c.program && names.indexOf(c.program) === -1) names.push(c.program); });
+  return (withAll ? '<option value="">All programs</option>' : '') + names.map(function (n) { return '<option' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+}
+
+function renderList() {
+  var q = S.q.toLowerCase();
+  var rows = S.list.filter(function (c) {
+    if (!inTab(c, S.tab)) return false;
+    if (S.prog && c.program !== S.prog) return false;
+    if (q && [c.name, c.ref, c.email, c.whatsapp, c.org].join(' ').toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  if (S.tab === 'waiting' || S.tab === 'reminders') rows.sort(function (a, b) { return (a.daysLeft == null ? 99 : a.daysLeft) - (b.daysLeft == null ? 99 : b.daysLeft); });
+  var help = {
+    waiting: 'New enrolments that have not paid yet. Each one is cancelled automatically when its deadline passes' + (S.settings.auto_cancel === 'No' ? ' (auto-cancel is OFF)' : '') + '.',
+    reminders: 'Waiting enrolments that need a payment reminder today.' + (S.settings.auto_reminders === 'Yes' ? ' Reminders are sent automatically every morning at about 9 am; you can also send them now.' : ' Automatic reminders are OFF: send them here.'),
+    active: 'Paid participants with a confirmed seat.', cancelled: 'Cancelled or expired enrolments. Restore one if the person still wants to join.', all: 'Every enrolment.'
+  }[S.tab] || '';
+  $('view').innerHTML =
+    '<div class="bar"><input id="q" placeholder="Search name, reference, email or phone" value="' + esc(S.q) + '">' +
+    '<select id="prog">' + programOptions(S.prog, true) + '</select></div>' +
+    '<p class="note">' + help + '</p>' +
+    (rows.length ? rows.map(card).join('') : '<div class="empty">Nothing here.</div>');
+  $('q').oninput = function () { S.q = this.value; var p = this.selectionStart; renderList(); $('q').focus(); $('q').setSelectionRange(p, p); };
+  $('prog').onchange = function () { S.prog = this.value; renderList(); };
+}
+
+function card(c) {
+  var chips = [];
+  chips.push('<span class="chip ' + (c.status === 'Active' ? 'green' : c.status === 'Cancelled' ? 'grey' : 'amber') + '">' + esc(c.status) + '</span>');
+  if (c.status === 'Waiting payment' && c.daysLeft != null) {
+    chips.push('<span class="chip ' + (c.daysLeft <= 1 ? 'red' : 'amber') + '">' + (c.daysLeft < 0 ? 'Deadline passed' : c.daysLeft === 0 ? 'Last day today' : c.daysLeft + ' day' + (c.daysLeft === 1 ? '' : 's') + ' left') + ' · pay by ' + esc(c.deadlineText) + '</span>');
+  }
+  if (c.reminderDue) chips.push('<span class="chip red">' + esc(c.reminderDue) + ' due</span>');
+  if (/^http/.test(String(c.receipt))) chips.push('<a class="chip green" href="' + esc(c.receipt) + '" target="_blank" rel="noopener">Receipt uploaded</a>');
+  if (Number(c.seats) > 1) chips.push('<span class="chip">Group: ' + esc(c.seats) + ' seats</span>');
+  var r = encodeURIComponent(c.ref);
+  var b = [];
+  if (canEdit()) {
+    if (c.status === 'Waiting payment') {
+      b.push('<button class="btn main" onclick="dlgPaid(\'' + r + '\')">Mark as paid</button>');
+      b.push('<button class="btn" onclick="sendEmail(this,\'' + r + '\',\'reminder\')">Email reminder</button>');
+      b.push('<button class="btn red" onclick="dlgCancel(\'' + r + '\')">Cancel</button>');
+    } else if (c.status === 'Active') {
+      b.push('<button class="btn red" onclick="dlgCancel(\'' + r + '\')">Cancel</button>');
+    } else {
+      b.push('<button class="btn main" onclick="dlgRestore(\'' + r + '\')">Restore</button>');
+    }
+  }
+  b.push('<button class="btn" onclick="copyMenu(event,\'' + r + '\')">Copy WhatsApp message ▾</button>');
+  b.push('<button class="btn" onclick="dlgDetails(\'' + r + '\')">Details</button>');
+  return '<div class="card ' + esc(c.status.split(' ')[0]) + '"><div class="h"><strong>' + esc(c.name) + '</strong><span class="ref">' + esc(c.ref) + '</span>' + chips.join(' ') + '</div>' +
+    '<div class="l">' + esc(c.program) + ' · ' + esc(c.total) + ' · ' + esc(c.method || '') + '<br>' +
+    esc(c.email) + ' · ' + esc(c.whatsapp) + (c.org ? ' · ' + esc(c.org) : '') + '<br>' +
+    'Enrolled ' + esc(c.received) + (c.reminders ? ' · reminders sent: ' + c.reminders : '') + (c.lastEmail ? ' · last email: ' + esc(c.lastEmail) : '') +
+    (c.status === 'Active' && c.amountPaid ? '<br>Paid ' + esc(c.amountPaid) + (c.paidOn ? ' on ' + esc(c.paidOn) : '') + (c.payRef ? ' · ref ' + esc(c.payRef) : '') : '') +
+    (c.status === 'Cancelled' && c.cancelReason ? '<br>Reason: ' + esc(c.cancelReason) : '') + '</div>' +
+    '<div class="act">' + b.join('') + '</div></div>';
+}
+function byRef(r) { r = decodeURIComponent(r); for (var i = 0; i < S.list.length; i++) if (S.list[i].ref === r) return S.list[i]; return null; }
+
+// ---------- WhatsApp messages (copied to the clipboard, never sent automatically) ----------
+function waText(kind, c) {
+  var first = String(c.name || '').split(' ')[0];
+  var pay = '*Easypaisa*\n' + S.payment.easypaisa + '\n\n*Bank transfer*\n' + S.payment.bank;
+  var head = 'Assalam o Alaikum ' + first + ',\n\n';
+  var ref = 'Enrolment reference: *' + c.ref + '*';
+  var info = (programInfo(c.program).dates || c.dates) ? 'Classes: ' + (c.dates || programInfo(c.program).dates) + ', live online.\n' : '';
+  var sign = '\n\nParha Likha Pakistan\nparhalikhapakistan.com';
+  if (kind === 'received') return head + 'Thank you for enrolling in *' + c.program + '* with Parha Likha Pakistan!\n\n' + ref + '\n' + info + 'Participants: ' + (c.seats || 1) + '\nFee: ' + c.total + '\n\nTo confirm your seat, please pay' + (c.deadlineText ? ' by *' + c.deadlineText + '*' : '') + ':\n\n' + pay + '\n\nAfter paying, please send the payment screenshot here with your reference ' + c.ref + '.' + (Number(c.seats) > 1 ? '\n\nAs this is a group enrolment, please also send the full name and email of each participant.' : '') + sign;
+  if (kind === 'reminder') return head + 'A friendly reminder: your seat in *' + c.program + '* is reserved but not yet confirmed.\n\n' + ref + '\nFee: ' + c.total + (c.deadlineText ? '\nPlease pay by: *' + c.deadlineText + '*' : '') + '\n\n' + pay + '\n\nPlease send the payment screenshot here. If your plans have changed, just let us know.' + sign;
+  if (kind === 'confirmed') return head + 'We have received your payment' + (c.amountPaid ? ' of ' + c.amountPaid : '') + '. Thank you! ✅\nYour seat in *' + c.program + '* is confirmed.\n\n' + ref + '\n' + info + '\nWe will send the class link 1–2 days before the first class. Please keep a laptop with a stable internet connection and a Google account ready.' + sign;
+  if (kind === 'cancelled') return head + 'Your reserved seat in *' + c.program + '* (' + c.ref + ') has been released because we did not receive the payment.\n\nIf you would still like to join, just reply here and we will gladly restore your seat if places are available.' + sign;
+  if (kind === 'classlink') return head + '*' + c.program + '* starts soon! We are looking forward to seeing you.\n\n' + ref + '\n' + info + 'Class link: [paste the class link here]\n\nPlease join 5–10 minutes early to check your sound and camera.' + sign;
+  return '';
+}
+function programInfo(name) { for (var i = 0; i < S.programs.length; i++) if (S.programs[i].name === name) return S.programs[i]; return {}; }
+function copyMenu(ev, r) {
+  closeMenus();
+  var c = byRef(r);
+  var kinds = [['received', 'Payment details'], ['reminder', 'Payment reminder'], ['confirmed', 'Seat confirmed'], ['cancelled', 'Seat released (can rejoin)'], ['classlink', 'Class link']];
+  var m = document.createElement('div');
+  m.className = 'menu';
+  m.innerHTML = kinds.map(function (k) { return '<button data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('');
+  var rect = ev.target.getBoundingClientRect();
+  m.style.left = (rect.left + window.scrollX) + 'px';
+  m.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+  m.onclick = function (e) {
+    var k = e.target.getAttribute('data-k');
+    if (!k) return;
+    var text = waText(k, c);
+    var done = function () {
+      toast('WhatsApp message copied. Paste it into the chat with ' + c.name + ' (' + c.whatsapp + ').');
+      if (canEdit()) api('copied', { ref: c.ref, kind: e.target.textContent }).catch(function () {});
+    };
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(function () { showText(text); });
+    closeMenus();
+  };
+  document.body.appendChild(m);
+  setTimeout(function () { document.addEventListener('click', closeMenus, { once: true }); }, 0);
+}
+function closeMenus() { document.querySelectorAll('.menu').forEach(function (m) { m.remove(); }); }
+function showText(text) {
+  openDlg('Copy this message', '<textarea class="f-in" style="min-height:260px" id="cpy">' + esc(text) + '</textarea><p class="note">Select all, copy, and paste it into WhatsApp.</p>', '<button class="btn" onclick="closeDlg()">Close</button>');
+  $('cpy').select();
+}
+
+// ---------- dialogs ----------
+function openDlg(title, body, foot) { $('dlgTitle').textContent = title; $('dlgBody').innerHTML = body; $('dlgFoot').innerHTML = foot; $('dlg').showModal(); }
+function closeDlg() { $('dlg').close(); }
+
+function dlgPaid(r) {
+  var c = byRef(r);
+  openDlg('Mark as paid: ' + c.name,
+    '<p class="note">' + esc(c.program) + ' · ' + esc(c.ref) + ' · fee ' + esc(c.total) + '</p>' +
+    '<div class="row2"><div><label class="f">Amount received</label><input class="f-in" id="pAmt" value="' + esc(c.totalNum ? pkr(c.totalNum) : c.total) + '"></div>' +
+    '<div><label class="f">Paid on</label><input class="f-in" type="date" id="pDate" value="' + todayPk() + '"></div></div>' +
+    '<div class="row2"><div><label class="f">Method</label><select class="f-in" id="pMethod">' + ['Easypaisa', 'Bank transfer', 'Cash', 'Other'].map(function (m) { return '<option' + (m === c.method ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="f">Transaction ID / reference (optional)</label><input class="f-in" id="pRef"></div></div>' +
+    '<label class="chk"><input type="checkbox" id="pMail" checked> Email "Seat confirmed" to ' + esc(c.email) + '</label>',
+    '<button class="btn" onclick="closeDlg()">Back</button><button class="btn main" id="pGo">Mark as paid</button>');
+  $('pGo').onclick = function () {
+    act(this, 'markPaid', { ref: c.ref, amount: $('pAmt').value, date: $('pDate').value, method: $('pMethod').value, payRef: $('pRef').value, email: $('pMail').checked }, closeDlg);
+  };
+}
+function dlgCancel(r) {
+  var c = byRef(r);
+  openDlg('Cancel enrolment: ' + c.name,
+    '<label class="f">Reason</label><select class="f-in" id="cWhy"><option>Did not pay</option><option>Changed their mind</option><option>Duplicate enrolment</option><option>Moved to another batch</option><option>Other</option></select>' +
+    '<label class="f">More detail (optional)</label><input class="f-in" id="cMore">' +
+    '<label class="chk"><input type="checkbox" id="cMail"> Email the person that the enrolment is cancelled</label>' +
+    '<p class="note">You can restore a cancelled enrolment later from the Cancelled tab.</p>',
+    '<button class="btn" onclick="closeDlg()">Back</button><button class="btn red" id="cGo">Cancel enrolment</button>');
+  $('cGo').onclick = function () {
+    var why = $('cWhy').value + ($('cMore').value ? ': ' + $('cMore').value : '');
+    act(this, 'cancel', { ref: c.ref, reason: why, email: $('cMail').checked }, closeDlg);
+  };
+}
+function dlgRestore(r) {
+  var c = byRef(r);
+  openDlg('Restore enrolment: ' + c.name,
+    '<p>This moves the enrolment back to <b>Waiting payment</b> with a new ' + esc(S.settings.payment_days || 7) + '-day deadline (counted from today). If they have already paid, restore it and then use "Mark as paid".</p>' +
+    '<label class="chk"><input type="checkbox" id="rMail" checked> Email the payment details again to ' + esc(c.email) + '</label>',
+    '<button class="btn" onclick="closeDlg()">Back</button><button class="btn main" id="rGo">Restore</button>');
+  $('rGo').onclick = function () { act(this, 'restore', { ref: c.ref, email: $('rMail').checked }, closeDlg); };
+}
+function sendEmail(btn, r, kind) {
+  var c = byRef(r);
+  act(btn, 'sendEmail', { ref: c.ref, kind: kind }, function () { if ($('dlg').open) dlgDetails(encodeURIComponent(c.ref)); });
+}
+
+function dlgDetails(r) {
+  var c = byRef(r);
+  if (!c) return closeDlg();
+  var ed = canEdit();
+  var input = function (k, label, wide) {
+    return '<div' + (wide ? ' style="grid-column:1/-1"' : '') + '><label class="f">' + label + '</label>' +
+      (k === 'people' || k === 'notes' ? '<textarea class="f-in" data-k="' + k + '"' + (ed ? '' : ' disabled') + '>' + esc(c[k]) + '</textarea>'
+        : '<input class="f-in" data-k="' + k + '" value="' + esc(c[k]) + '"' + (ed ? '' : ' disabled') + '>') + '</div>';
+  };
+  var body =
+    '<dl class="kv"><dt>Reference</dt><dd>' + esc(c.ref) + '</dd><dt>Status</dt><dd>' + esc(c.status) + (c.cancelReason ? ' (' + esc(c.cancelReason) + ')' : '') + '</dd>' +
+    '<dt>Program</dt><dd>' + esc(c.program) + '</dd><dt>Batch dates</dt><dd>' + esc(c.dates) + '</dd><dt>Enrolled</dt><dd>' + esc(c.received) + '</dd>' +
+    (c.deadlineText ? '<dt>Pay by</dt><dd>' + esc(c.deadlineText) + '</dd>' : '') +
+    '<dt>Receipt</dt><dd>' + (/^http/.test(String(c.receipt)) ? '<a href="' + esc(c.receipt) + '" target="_blank" rel="noopener">Open receipt</a>' : esc(c.receipt)) + '</dd>' +
+    (c.invoice === 'Yes' ? '<dt>Invoice</dt><dd>' + esc(c.invCompany) + ', ' + esc(c.invAddress) + (c.ntn ? ', NTN ' + esc(c.ntn) : '') + '</dd>' : '') +
+    '<dt>Last email</dt><dd>' + esc(c.lastEmail || '—') + '</dd></dl>' +
+    '<div class="row2">' + input('name', 'Name') + input('email', 'Email') + input('whatsapp', 'WhatsApp') + input('org', 'Organization') +
+    input('seats', 'Participants') + input('total', 'Total fee') + input('method', 'Payment method') + input('amountPaid', 'Amount paid') +
+    input('payRef', 'Payment reference') + input('people', 'Participant names and emails (one per line)', true) + input('notes', 'Notes from the form', true) + '</div>' +
+    (ed ? '<div style="margin-top:8px"><button class="btn main" id="dSave">Save changes</button></div>' +
+      '<label class="f">Add a note to the history</label><div class="bar" style="margin:0"><input class="f-in" id="dNote" placeholder="e.g. Called on WhatsApp, will pay Friday"><button class="btn" id="dNoteGo">Add note</button></div>' +
+      '<label class="f">Send an email now</label><div class="act" style="display:flex;gap:6px;flex-wrap:wrap">' +
+      '<button class="btn" onclick="sendEmail(this,\'' + r + '\',\'received\')">Payment details</button>' +
+      '<button class="btn" onclick="sendEmail(this,\'' + r + '\',\'reminder\')">Payment reminder</button>' +
+      '<button class="btn" onclick="sendEmail(this,\'' + r + '\',\'confirmed\')">Seat confirmed</button>' +
+      '<button class="btn" onclick="sendEmail(this,\'' + r + '\',\'cancelled\')">Enrolment cancelled</button></div>' : '') +
+    '<label class="f">History</label><div class="hist">' + esc(c.history || '—') + '</div>';
+  openDlg(c.name + ' · ' + c.ref, body,
+    (isSuper() ? '<button class="btn red" id="dDel">Delete permanently</button>' : '') + '<button class="btn" onclick="closeDlg()">Close</button>');
+  if (ed) {
+    $('dSave').onclick = function () {
+      var f = {};
+      document.querySelectorAll('#dlgBody [data-k]').forEach(function (el) { f[el.getAttribute('data-k')] = el.value; });
+      act(this, 'update', { ref: c.ref, fields: f }, function () { dlgDetails(encodeURIComponent(c.ref)); });
+    };
+    $('dNoteGo').onclick = function () { act(this, 'note', { ref: c.ref, text: $('dNote').value }, function () { dlgDetails(encodeURIComponent(c.ref)); }); };
+  }
+  if (isSuper()) {
+    $('dDel').onclick = function () {
+      if (this.dataset.armed) return act(this, 'deleteEnrolment', { ref: c.ref }, closeDlg);
+      this.dataset.armed = '1';
+      this.textContent = 'Click again to delete forever (cannot be undone)';
+    };
+  }
+}
+
+// ---------- summary ----------
+function renderSummary() {
+  var by = {};
+  S.list.forEach(function (c) {
+    var p = by[c.program] = by[c.program] || { w: 0, ws: 0, wv: 0, a: 0, as: 0, av: 0, x: 0 };
+    var seats = Number(c.seats) || 1;
+    if (c.status === 'Waiting payment') { p.w++; p.ws += seats; p.wv += c.totalNum; }
+    else if (c.status === 'Active') { p.a++; p.as += seats; p.av += c.paidNum || c.totalNum; }
+    else p.x++;
+  });
+  var t = { w: 0, ws: 0, wv: 0, a: 0, as: 0, av: 0, x: 0 };
+  Object.keys(by).forEach(function (k) { Object.keys(t).forEach(function (f) { t[f] += by[k][f]; }); });
+  var box = function (title, p) {
+    return '<div class="box"><h3>' + esc(title) + '</h3>' +
+      '<div class="kpi"><span>Active (paid)</span><b>' + p.a + ' · ' + p.as + ' seats</b></div>' +
+      '<div class="kpi"><span>Received</span><b>' + pkr(p.av) + '</b></div>' +
+      '<div class="kpi"><span>Waiting payment</span><b>' + p.w + ' · ' + p.ws + ' seats</b></div>' +
+      '<div class="kpi"><span>Expected if all pay</span><b>' + pkr(p.wv) + '</b></div>' +
+      '<div class="kpi"><span>Cancelled</span><b>' + p.x + '</b></div></div>';
+  };
+  $('view').innerHTML = '<div class="grid">' + box('All programs', t) + Object.keys(by).map(function (k) { return box(k, by[k]); }).join('') + '</div>' +
+    '<p class="note" style="margin-top:12px">Group totals are taken from the fee shown on the form; "Received" uses the amount entered when marking as paid.</p>';
+}
+
+// ---------- batch email ----------
+function renderBatch() {
+  if (!canEdit()) { $('view').innerHTML = '<div class="empty">Only Admins and Super admins can send emails.</div>'; return; }
+  var prog = S.batchProg || (S.programs[0] && S.programs[0].name) || '';
+  var count = S.list.filter(function (c) { return c.status === 'Active' && c.program === prog; }).length;
+  $('view').innerHTML = '<div class="box" style="max-width:760px">' +
+    '<h3>Email all Active participants of a program</h3><p class="note">Use it for the class link, schedule changes or reminders before class. Placeholders: {name} {program} {dates} {reference}</p>' +
+    '<label class="f">Program</label><select class="f-in" id="bProg">' + programOptions(prog) + '</select>' +
+    '<p class="note"><b>' + count + '</b> Active participant(s) will receive it.</p>' +
+    '<label class="f">Subject</label><input class="f-in" id="bSub" value="Your class link: {program}">' +
+    '<label class="f">Message</label><textarea class="f-in" id="bBody" style="min-height:240px">Assalam o Alaikum {name},\n\n{program} starts soon, and we are looking forward to seeing you!\n\nSchedule: {dates}\nClass link: [paste the Zoom or Teams link]\n\nBefore the class:\n- Join 5–10 minutes early to check your sound and camera.\n- Keep your laptop charged and your Google account ready.\n\nIf you have any problem joining, message us on WhatsApp: 0335 5559434.\n\nBest regards,\nMehwish Jahangir Sachwani\nParha Likha Pakistan</textarea>' +
+    '<div class="act" style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="bTest">Send a test to me</button><button class="btn main" id="bGo">Send to ' + count + ' participant(s)</button></div></div>';
+  $('bProg').onchange = function () { S.batchProg = this.value; renderBatch(); };
+  var args = function (test) { return { program: $('bProg').value, subject: $('bSub').value, body: $('bBody').value, test: test }; };
+  $('bTest').onclick = function () { act(this, 'batchEmail', args(true)); };
+  $('bGo').onclick = function () {
+    if (/\[paste/i.test($('bBody').value)) return toast('Please replace [paste the Zoom or Teams link] with the real link first.', true);
+    if (!this.dataset.armed) { this.dataset.armed = '1'; this.textContent = 'Click again to send to ' + count + ' participant(s)'; return; }
+    act(this, 'batchEmail', args(false));
+  };
+}
+
+// ---------- team (Super admin) ----------
+function renderTeam() {
+  var rows = (S.team || []).map(function (t) {
+    return '<tr><td>' + esc(t.email) + '</td><td>' + esc(t.name) + '</td><td>' + esc(t.role) + '</td><td>' + esc(t.active) + '</td>' +
+      '<td><button class="btn" onclick="teamEdit(\'' + encodeURIComponent(t.email) + '\')">Edit</button> ' +
+      (t.email !== S.me.email ? '<button class="btn red" onclick="teamRemove(this,\'' + encodeURIComponent(t.email) + '\')">Remove</button>' : '') + '</td></tr>';
+  }).join('');
+  $('view').innerHTML =
+    '<table><tr><th>Google email</th><th>Name</th><th>Role</th><th>Active</th><th></th></tr>' + rows + '</table>' +
+    '<div class="box" style="margin-top:14px;max-width:760px"><h3>Add a team member</h3>' +
+    '<p class="note"><b>Super admin</b>: everything, including the team and settings. <b>Admin</b>: manage enrolments and send emails. <b>Viewer</b>: can only look.</p>' +
+    teamForm({ email: '', name: '', role: 'Admin', active: 'Yes' }) + '</div>';
+  bindTeamForm();
+}
+function teamForm(t) {
+  return '<div class="row2"><div><label class="f">Google email</label><input class="f-in" id="tEmail" value="' + esc(t.email) + '"' + (t.email ? ' readonly' : '') + '></div>' +
+    '<div><label class="f">Name</label><input class="f-in" id="tName" value="' + esc(t.name) + '"></div>' +
+    '<div><label class="f">Role</label><select class="f-in" id="tRole">' + ['Super admin', 'Admin', 'Viewer'].map(function (r) { return '<option' + (r === t.role ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="f">Active</label><select class="f-in" id="tActive"><option' + (t.active === 'Yes' ? ' selected' : '') + '>Yes</option><option' + (t.active === 'No' ? ' selected' : '') + '>No</option></select></div></div>' +
+    '<div style="margin-top:10px"><button class="btn main" id="tSave">Save</button></div>';
+}
+function bindTeamForm(after) {
+  $('tSave').onclick = function () {
+    act(this, 'teamSave', { email: $('tEmail').value, name: $('tName').value, role: $('tRole').value, active: $('tActive').value }, after);
+  };
+}
+function teamEdit(e) {
+  e = decodeURIComponent(e);
+  var t = (S.team || []).filter(function (x) { return x.email === e; })[0];
+  openDlg('Edit team member', teamForm(t), '<button class="btn" onclick="closeDlg()">Close</button>');
+  bindTeamForm(closeDlg);
+}
+function teamRemove(btn, e) {
+  e = decodeURIComponent(e);
+  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Click again to remove'; return; }
+  act(btn, 'teamRemove', { email: e });
+}
+
+// ---------- settings (Super admin) ----------
+function renderSettings() {
+  var s = S.settings;
+  var yn = function (id, v) { return '<select class="f-in" id="' + id + '"><option' + (v === 'Yes' ? ' selected' : '') + '>Yes</option><option' + (v === 'No' ? ' selected' : '') + '>No</option></select>'; };
+  $('view').innerHTML = '<div class="grid" style="grid-template-columns:1fr 1fr">' +
+    '<div class="box"><h3>Payment rules</h3>' +
+    '<label class="f">Days to pay after enrolling</label><input class="f-in" id="sDays" type="number" min="1" max="60" value="' + esc(s.payment_days) + '">' +
+    '<label class="f">First reminder after (days)</label><input class="f-in" id="sRem" type="number" min="1" max="60" value="' + esc(s.first_reminder_day) + '">' +
+    '<p class="note">A last reminder is sent the day before the deadline. The deadline is never later than the day before the course starts.</p>' +
+    '<label class="f">Send reminders automatically</label>' + yn('sAutoR', s.auto_reminders) +
+    '<label class="f">Cancel unpaid enrolments automatically</label>' + yn('sAutoC', s.auto_cancel) +
+    '<label class="f">Email the person when auto-cancelled</label>' + yn('sCMail', s.cancel_email) + '</div>' +
+    '<div class="box"><h3>Programs</h3><p class="note">First class date (YYYY-MM-DD) is used for the payment deadline cap; the dates text appears in emails.</p><div id="progRows">' +
+    S.programs.map(progRow).join('') + '</div><button class="btn" id="addProg" style="margin-top:8px">Add program</button></div></div>' +
+    '<div style="margin:12px 0"><button class="btn main" id="sSave">Save settings</button></div>' +
+    '<div class="box"><h3>Tools</h3>' +
+    '<p class="note">Run the daily check now: sends due reminders and cancels enrolments past their deadline (it also runs automatically every morning).</p><button class="btn" id="sRun">Run daily check now</button>' +
+    '<p class="note" style="margin-top:14px">Bring in enrolments received before this system: each gets a fresh payment deadline counted from today.</p>' +
+    '<label class="chk"><input type="checkbox" id="impMail" checked> Also email them the payment details</label>' +
+    '<div style="margin-top:8px"><button class="btn" id="sImp">Bring in existing enrolments</button></div></div>';
+  $('addProg').onclick = function () { $('progRows').insertAdjacentHTML('beforeend', progRow({ name: '', start: '', dates: '' })); };
+  $('sSave').onclick = function () {
+    var progs = [];
+    document.querySelectorAll('.prog-row').forEach(function (r) {
+      var v = r.querySelectorAll('input');
+      if (v[0].value.trim()) progs.push({ name: v[0].value, start: v[1].value, dates: v[2].value });
+    });
+    act(this, 'settingsSave', { settings: { payment_days: $('sDays').value, first_reminder_day: $('sRem').value, auto_reminders: $('sAutoR').value, auto_cancel: $('sAutoC').value, cancel_email: $('sCMail').value }, programs: progs });
+  };
+  $('sRun').onclick = function () { act(this, 'runDaily', {}, function (res) { toast('Daily check done: ' + res.result.reminders + ' reminder(s), ' + res.result.cancelled + ' cancelled.'); return api('list'); }); };
+  $('sImp').onclick = function () {
+    if (!this.dataset.armed) { this.dataset.armed = '1'; this.textContent = 'Click again to bring them in' + ($('impMail').checked ? ' and send emails' : ''); return; }
+    act(this, 'importExisting', { email: $('impMail').checked });
+  };
+}
+function progRow(p) {
+  return '<div class="prog-row row2" style="grid-template-columns:2fr 1fr;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px">' +
+    '<input class="f-in" placeholder="Program name (exactly as on the website)" value="' + esc(p.name) + '">' +
+    '<input class="f-in" placeholder="2027-01-02" value="' + esc(p.start) + '">' +
+    '<input class="f-in" style="grid-column:1/-1" placeholder="Dates shown in emails" value="' + esc(p.dates) + '"></div>';
+}
+</script>
+</body>
+</html>
